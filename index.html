@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ココめし - 近くのごはん検索</title>
+    <!-- モバイルアプリ化（PWA）用の設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f7f9fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        #app-container {
+            width: 100vw;
+            max-width: 450px;
+            height: 100vh;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        header {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            color: white;
+            text-align: center;
+            padding: 24px 16px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        header p {
+            margin: 8px 0 0 0;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        main {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 16px;
+        }
+        .search-card {
+            background-color: #fff8f5;
+            border: 2px solid #ffe3d8;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(255, 107, 107, 0.05);
+        }
+        .search-card p {
+            margin: 0 0 16px 0;
+            font-size: 15px;
+            color: #4a4a4a;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.1s ease, filter 0.1s ease;
+        }
+        .btn:active {
+            transform: scale(0.98);
+            filter: brightness(0.9);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+            margin-top: 10px;
+        }
+        #status {
+            text-align: center;
+            font-size: 13px;
+            color: #888;
+            min-height: 20px;
+            margin-top: 10px;
+        }
+        footer {
+            padding: 16px;
+            text-align: center;
+            font-size: 11px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <h1>ココめし 🍛</h1>
+        <p>今いる場所から、おいしい出会いをスピーディに</p>
+    </header>
+
+    <main>
+        <div class="search-card">
+            <p>お腹が空いたらボタンをタップ！<br>現在地周辺のごはん屋さんを探します</p>
+            <button class="btn btn-primary" id="find-food-btn">
+                <span>📍</span> 近くのごはん屋を探す
+            </button>
+            <button class="btn btn-secondary" id="find-cafe-btn">
+                <span>☕</span> 近くのカフェを探す
+            </button>
+            <div id="status"></div>
+        </div>
+    </main>
+
+    <footer>
+        &copy; ココめし - GPSのご利用を許可してください
+    </footer>
+</div>
+
+<script>
+    const statusDiv = document.getElementById('status');
+    const foodBtn = document.getElementById('find-food-btn');
+    const cafeBtn = document.getElementById('find-cafe-btn');
+
+    // 位置情報を取得して、指定のキーワードでGoogleマップを開く
+    function searchNearby(keyword) {
+        if (!navigator.geolocation) {
+            statusDiv.textContent = "お使いのスマホは位置情報に対応していません。";
+            return;
+        }
+
+        statusDiv.textContent = "現在地を取得中...";
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                statusDiv.textContent = "見つかりました！マップを開きます...";
+
+                // Googleマップの「近くの飲食店検索」URLを構築
+                // llパラメータに緯度・経度を渡すことで、現在地ベースで検索させます
+                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(keyword)}&query_place_id=&ll=${lat},${lng}`;
+                
+                // 少しだけ待ってから遷移（進捗がわかるようにするため）
+                setTimeout(() => {
+                    window.location.href = mapUrl;
+                    statusDiv.textContent = "";
+                }, 800);
+            },
+            (error) => {
+                console.error(error);
+                statusDiv.textContent = "位置情報の取得に失敗しました。設定で許可してください。";
+            },
+            {
+                enableHighAccuracy: true, // 高精度なGPSを優先
+                timeout: 10000,           // 10秒でタイムアウト
+                maximumAge: 0             // キャッシュされた位置情報は使わない
+            }
+        );
+    }
+
+    // 各ボタンのクリックイベント
+    foodBtn.addEventListener('click', () => searchNearby('飲食店'));
+    cafeBtn.addEventListener('click', () => searchNearby('カフェ'));
+</script>
+</body>
+</html>
